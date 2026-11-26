@@ -1,0 +1,2 @@
+sparkfun-pi-servo-hat
+sparkfun-qwiic-proximity
