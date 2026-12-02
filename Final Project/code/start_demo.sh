@@ -1,0 +1,84 @@
+#!/bin/bash
+# Start the whole flower demo from the Mac:
+#   Pi (flower_osc.py: petals + light + proximity sensor)
+#   -> flower_brain.py (microphone, Whisper speech-to-text, Ollama emotion, runs the flow)
+#   -> TouchDesigner (lines + particles, words, music)
+#   Pi USB camera (pi_camera.py): someone within ~1 m -> the flower greets; hands -> particles in bloom
+#   (EYE=mac ./start_demo.sh uses the Mac camera for the hands instead, and only the Pi sensor)
+#
+# Before running:
+#   - TouchDesigner is open with td_setup_music.py and td_setup_emotion.py run, timeline playing
+#   - the Pi is on: Pi's own 27W plug first, wait 30 s, then the pHAT plug
+#   - the Mac is on the same Wi-Fi as the Pi
+# Run:   cd "Final Project/code" && ./start_demo.sh
+# Stop:  Ctrl+C  (petals close, lights off, camera off)
+# Logs:  /tmp/flower_pi.log  /tmp/flower_eye.log (Pi camera)  /tmp/flower_hands.log (Mac camera)
+
+cd "$(dirname "$0")" || exit 1
+PI=pi@alison.local
+PY=../mac-venv/bin/python
+PI_CODE='~/flower/code'
+EYE=${EYE:-pi}
+
+echo "== checking"
+if ! curl -s -m 2 http://127.0.0.1:11434/api/tags > /dev/null; then
+    echo "starting Ollama (emotion model)"
+    (ollama serve > /tmp/flower_ollama.log 2>&1 &)
+    sleep 3
+fi
+if ! ssh -o ConnectTimeout=6 -o BatchMode=yes $PI true 2> /dev/null; then
+    echo "cannot reach the Pi ($PI): is it on, and is the Mac on the same Wi-Fi?"
+    exit 1
+fi
+ssh $PI "pkill -INT -f flower_osc.py; pkill -INT -f pi_camera.py" 2> /dev/null && sleep 2   # old copies
+
+# the servo must know where the petals really are, or its first move jumps (20 kg servo)
+echo
+read -r -p "Where are the petals right now?  [c] closed  [o] open  > " where
+case "$where" in
+    c|C) angle=-40 ;;
+    o|O) angle=30 ;;
+    *) echo "type c or o - stopping, nothing moved"; exit 1 ;;
+esac
+ssh $PI "cd $PI_CODE && echo '{\"angle\": $angle}' > flower_state.json && sync" || exit 1
+
+cleanup() {
+    echo
+    echo "== stopping"
+    [ -n "$HANDS" ] && kill -TERM "$HANDS" 2> /dev/null
+    ssh $PI "pkill -INT -f pi_camera.py" 2> /dev/null
+    ssh $PI "pkill -INT -f flower_osc.py" 2> /dev/null    # it closes the petals and turns the light off
+    sleep 2
+    [ -n "$PI_JOB" ] && kill "$PI_JOB" 2> /dev/null
+    [ -n "$EYE_JOB" ] && kill "$EYE_JOB" 2> /dev/null
+    ssh $PI "sync" 2> /dev/null
+    echo "stopped. The Pi stays on - before unplugging it: ssh $PI 'sudo shutdown -h now'"
+}
+trap cleanup EXIT
+
+echo "== starting the flower on the Pi"
+ssh $PI "cd $PI_CODE && exec ../.venv/bin/python -u flower_osc.py" > /tmp/flower_pi.log 2>&1 &
+PI_JOB=$!
+sleep 3
+if ! grep -q "listening for OSC" /tmp/flower_pi.log; then
+    echo "the Pi side did not start:"; cat /tmp/flower_pi.log; exit 1
+fi
+grep "presence sensor" /tmp/flower_pi.log || echo "(no proximity sensor - press Enter to pretend someone came close)"
+
+if [ "$EYE" = mac ]; then
+    echo "== starting hand tracking (Mac camera)"
+    $PY -u hand_tracker.py > /tmp/flower_hands.log 2>&1 &
+    HANDS=$!
+else
+    # the Pi sends to the Mac's IPv4 address on this network (TouchDesigner and the brain listen there)
+    MAC_IP=$(ipconfig getifaddr "$(route -n get alison.local 2> /dev/null | awk '/interface:/ {print $2}')" 2> /dev/null)
+    MAC_IP=${MAC_IP:-$(ipconfig getifaddr en0)}
+    echo "== starting the Pi camera (sees people + hands) -> $MAC_IP"
+    ssh $PI "cd $PI_CODE && exec ../.venv/bin/python -u pi_camera.py --mac $MAC_IP" > /tmp/flower_eye.log 2>&1 &
+    EYE_JOB=$!
+    sleep 6
+    grep -q "camera eye" /tmp/flower_eye.log || { echo "the Pi camera did not start:"; tail -5 /tmp/flower_eye.log; }
+fi
+
+echo "== starting the brain (microphone + speech + emotion). Ctrl+C stops everything."
+$PY -u flower_brain.py

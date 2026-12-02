@@ -9,4 +9,4 @@ Links to the README.md for each of my labs:
 - [Lab 4. Ph-UI!!!](Lab%204/)
 - [Lab 5. Observant Systems](Lab%205/)
 - [Lab 6. Little Interactions Everywhere](Lab%206/)
-- Final Project
+- [Final Project](Final%20Project/)

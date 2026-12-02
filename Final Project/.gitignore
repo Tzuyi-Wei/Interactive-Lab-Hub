@@ -1,1 +1,5 @@
 flower_state.json
+mac-venv/
+__pycache__/
+music/placeholder_*.wav
+code/particle_pars.json
