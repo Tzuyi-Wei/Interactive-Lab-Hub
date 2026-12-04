@@ -10,6 +10,7 @@
 #   /emotion s f      happy / sad / angry / bored (or none) + intensity 0-1
 #   /voice f          how loud the visitor speaks right now (during listen)
 #   /level f          flower light level
+#   /petals f         where the petals are going, 0 closed - 1 open (the projection mapping follows it)
 # Inside /project1/emotion:
 #   from_brain     OSC In DAT (port 7001) -> osc_callbacks -> status table + the settings below
 #   mix            volume / ball size / pulse / wobble / text fades per state, smoothed by mix_smooth
@@ -143,7 +144,7 @@ if missing:
 status = place(base.create(tableDAT, 'status'), 0, 0)
 status.clear()
 for k, v in (('state', 'idle'), ('prompt', ''), ('transcript', ''), ('emotion', 'none'),
-             ('intensity', '0'), ('voice', '0'), ('level', '0')):
+             ('intensity', '0'), ('voice', '0'), ('level', '0'), ('petals', '0')):
     status.appendRow([k, v])
 
 # --- values that fade between states -----------------------------------------
@@ -825,7 +826,9 @@ display_out = place(base.create(nullTOP, 'display'), 1400, 0)
 display_out.inputConnectors[0].connect(display)
 
 window = place(base.create(windowCOMP, 'window'), 1600, 0)
-window.par.winop = display_out.path
+# with projection mapping (td_setup_mapping.py) the window shows the mapped picture instead
+window.par.winop = ('/project1/mapping/out' if op('/project1/mapping/out') is not None
+                    else display_out.path)
 window.par.title = 'flower'
 
 # --- music follows the mix ------------------------------------------------------
@@ -911,6 +914,8 @@ def onReceiveOSC(dat, rowIndex, message, bytes, timeStamp, address, args, peer):
             setattr(h.par, 'const%%dvalue' %% i, float(v))
     elif key == 'level':
         setv('level', round(float(args[0]), 3))
+    elif key == 'petals':
+        setv('petals', round(float(args[0]), 3))
     return
 ''' % (EMOTIONS, STATES, MIX, {e: song_file(e) for e in EMOTIONS if e != 'none'})
 

@@ -13,7 +13,8 @@ Speech -> text: faster-whisper (small.en, offline). Text -> emotion: Ollama
 
 OSC
     out -> Pi (flower_osc.py, port 7000):   /open 0-1, /light 0-1
-    out -> TouchDesigner (port 7001):       /state, /prompt, /transcript, /emotion, /level, /voice
+    out -> TouchDesigner (port 7001):       /state, /prompt, /transcript, /emotion, /level, /voice,
+                                             /petals 0-1 (where the petals are going)
     in  <- port 7100:                        /presence 0|1 (Pi sensor), /seen 0|1 (Pi camera, pi_camera.py),
                                              /bulb /open (music levels from TouchDesigner)
 
@@ -420,6 +421,7 @@ class Brain:
         # smooth the light a little so state changes never jump
         self.light += 0.25 * (light - self.light)
         self.send_pi(open_, self.light)
+        self.send_td("/petals", float(open_))   # the projection follows the petals (td_setup_mapping.py)
 
     def run(self):
         dispatcher = Dispatcher()

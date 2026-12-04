@@ -11,6 +11,8 @@
 #   - the Pi is on: Pi's own 27W plug first, wait 30 s, then the pHAT plug
 #   - the Mac is on the same Wi-Fi as the Pi
 # Run:   cd "Final Project/code" && ./start_demo.sh
+#        ./start_demo.sh calibrate   only the Pi's petals + light, for lining up the projection
+#                                    (td_setup_mapping.py: Calibrate + Movepetals move the petals)
 # Stop:  Ctrl+C  (petals close, lights off, camera off)
 # Logs:  /tmp/flower_pi.log  /tmp/flower_eye.log (Pi camera)  /tmp/flower_hands.log (Mac camera)
 
@@ -64,6 +66,14 @@ if ! grep -q "listening for OSC" /tmp/flower_pi.log; then
     echo "the Pi side did not start:"; cat /tmp/flower_pi.log; exit 1
 fi
 grep "presence sensor" /tmp/flower_pi.log || echo "(no proximity sensor - press Enter to pretend someone came close)"
+
+if [ "$1" = calibrate ]; then
+    echo "== calibrate: only the petals are running. In TouchDesigner select /project1/mapping,"
+    echo "   Align page: Calibrate on, Movepetals on, then Test open 0 / 1 moves the real flower."
+    echo "   Press Enter (or Ctrl+C) here when done - the petals close."
+    read -r _
+    exit 0
+fi
 
 if [ "$EYE" = mac ]; then
     echo "== starting hand tracking (Mac camera)"
