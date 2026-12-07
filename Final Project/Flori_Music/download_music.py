@@ -1,11 +1,15 @@
 #!/usr/bin/env python3
-"""Download the curated Flori tracks; Python standard library only."""
+"""Download only the curated tracks in playlist.json; standard library only.
+
+Paths are relative to this script, so the downloader works in any checkout.
+The manifest is the source of truth, including on machines with no audio yet.
+"""
 import concurrent.futures
+import argparse
 import json
 import pathlib
 import urllib.parse
 import urllib.request
-import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent
 
@@ -60,22 +64,32 @@ def download(track):
     return track['title'], 'failed', '; '.join(errors)
 
 def main():
+    parser = argparse.ArgumentParser(description='Download Flori music for playful, hopeful, meditative, and jazzy responses.')
+    parser.add_argument('--emotion', choices=['happy', 'sad', 'angry', 'bored'], help='Download or check only this input-emotion category.')
+    parser.add_argument('--check', action='store_true', help='Show the selection and local file count without downloading.')
+    args = parser.parse_args()
     tracks = json.loads((ROOT / 'playlist.json').read_text(encoding='utf-8'))
+    if args.emotion:
+        tracks = [track for track in tracks if track['emotion'] == args.emotion]
+    for emotion in dict.fromkeys(track['emotion'] for track in tracks):
+        group = [track for track in tracks if track['emotion'] == emotion]
+        print(f'{emotion}: {group[0]["response_style"]} ({len(group)} tracks)', flush=True)
     for track in tracks:
         (ROOT / track['folder']).mkdir(exist_ok=True)
-    if '--check' in sys.argv:
+    if args.check:
         print(f'{len(tracks)} tracks; ' + ', '.join(f'{folder}: {sum(t["folder"] == folder for t in tracks)}' for folder in sorted({t['folder'] for t in tracks})))
-        print('MP3 files present:', len(list(ROOT.glob('*/*.mp3'))))
+        print('Selected MP3 files present:', sum((ROOT / track['relative_path']).is_file() for track in tracks))
         return 0
-    print('Downloading 20 tracks. Long ambient tracks may take several minutes.', flush=True)
+    print(f'Downloading {len(tracks)} curated tracks. Existing MP3s will be skipped.', flush=True)
     results = []
     with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
         for title, status, detail in pool.map(download, tracks):
             print(f'{status}: {title}', flush=True)
             results.append({'title': title, 'status': status, 'detail': detail})
-    (ROOT / 'download_report.json').write_text(json.dumps(results, ensure_ascii=False, indent=2), encoding='utf-8')
+    report_name = f'download_report_{args.emotion}.json' if args.emotion else 'download_report.json'
+    (ROOT / report_name).write_text(json.dumps(results, ensure_ascii=False, indent=2), encoding='utf-8')
     failures = sum(row['status'] == 'failed' for row in results)
-    print(f'Finished: {len(results)-failures}/20 tracks available. See download_report.json.')
+    print(f'Finished: {len(results)-failures}/{len(tracks)} tracks available. See {report_name}.')
     return 1 if failures else 0
 
 if __name__ == '__main__':

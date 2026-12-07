@@ -1,34 +1,82 @@
-# Flori 情緒音樂候選包
+# Flori: Emotion-Responsive Music
 
-**目前狀態：已整理 20 首候選歌曲與四個資料夾，但此環境無法解析音樂網站網域，因此目前沒有 MP3 音檔下載成功。這不是已完成的音樂音檔包。**
+Flori is an interactive flower installation that listens to a visitor and responds through movement, projected visuals, and music. This folder contains a curated selection of **20 tracks**, their source and attribution information, and a Python downloader for reproducing the selection.
 
-## 下載方法
+## Musical direction
 
-Mac：雙擊 `Download_Music.command`。若系統不允許執行，開啟 Terminal，貼上：
+The categories describe the **visitor's input emotion**. The music is chosen to offer the response below, rather than simply mirror that emotion.
+
+| Input emotion | Intended musical response | Tracks | Folder |
+| --- | --- | --- | --- |
+| Happy | Playful, lighthearted, and bright; celebrate the visitor's positive mood. | 5 | `01_happy_playful` |
+| Sad | Calm and reassuring, with warmth and a gentle sense of hope. | 5 | `02_sad_calm_hopeful` |
+| Angry | Calming and meditative; slow pacing, spacious textures, and low rhythmic intensity. | 5 | `03_angry_meditative` |
+| Bored | Playful jazz, bossa nova, and lounge rhythms that invite curiosity. | 5 | `04_bored_playful_jazz` |
+
+These are design intentions for the installation, not measured therapeutic outcomes. Audition the tracks with the flower's movement and projection before deciding which excerpts to use. The current selection includes some stylistic variety: Dream Culture has percussion, while Easy Lemon is a bright alternative alongside the jazz and lounge tracks.
+
+## Track selection
+
+| Input emotion | Current tracks |
+| --- | --- |
+| Happy | Carefree; Life of Riley; Sunshine; Wholesome; Wallpaper |
+| Sad | Dreamer; Heartwarming; Luminous Rain; Eternal Hope; Fresh Air |
+| Angry | Meditation Impromptu 01; Dream Culture; Almost in F; Peace of Mind; Ethereal Relaxation |
+| Bored | Easy Lemon; Airport Lounge; Lobby Time; Local Forecast; Bossa Antigua |
+
+The four new additions were selected from official descriptions and mood tags and await team audition. Eternal Hope builds in intensity, so choose a gentle excerpt for the installation.
+
+## Download and setup
+
+Requires **Python 3.8+** and an internet connection. No additional packages are needed.
+
+From this folder:
 
 ```sh
-python3 /Users/alison/Downloads/Flori_Music/download_music.py
+python3 download_music.py
 ```
 
-需 Python 3 和網路，不需額外套件。程式嘗試官方 MP3 來源及 Wikimedia 的同名存檔；下載後檢查基本 MP3 標頭與大小。尚未在可連外的環境完成端到端測試，因此網址變動仍可能造成失敗。失敗項目請依 `tracklist.csv` 的官方來源頁手動下載。成功的檔案會保留，重跑會略過。
+From the repository root:
 
-## 四個分類
+```sh
+python3 "Final Project/Flori_Music/download_music.py"
+```
 
-- `01_happy_開心`：延續明亮、愉快的感覺。
-- `02_sad_難過`：溫暖陪伴，最後可轉向有希望的音色。
-- `03_angry_生氣`：降低刺激、提供緩慢與寬闊的空間感。
-- `04_bored_無聊`：輕快、好奇、有節奏但不猛烈。
+On Windows, use `py -3` instead of `python3` if necessary.
 
-分類代表「使用者的輸入情緒」，不是歌曲本身都表現那種情緒。
+Download one category:
 
-選曲依官方曲目介紹與 mood tags；尚未實際試聽，適合作為第一輪候選，沒有宣稱療效。展出前請逐首試聽，調整音量，尤其檢查 Floating Cities 是否太陰鬱、Lobby Time 是否太像電梯配樂。Almost in F、Light Awash、Relaxing Piano Music 是長篇曲目，下載量較大。
+```sh
+python3 download_music.py --emotion angry
+```
 
-## 授權與署名
+Inspect the selection without downloading:
 
-20 首皆為 Kevin MacLeod 的作品；目前官方頁面列 CC BY 4.0，免費使用需署名。來源：https://incompetech.com/music/royalty-free/licenses/
+```sh
+python3 download_music.py --check
+python3 download_music.py --emotion bored --check
+```
 
-`CREDITS.txt` 提供逐首署名。請在裝置說明、專案文件及公開影片適當位置提供音樂署名和授權連結；後續剪輯、淡入淡出、循環或音量處理請註明變更。
+Paths are resolved relative to the script, so the project can be cloned into any directory. The downloader creates the category folders, skips existing MP3s that pass basic format checks, and writes `download_report.json` (or a category-specific report when `--emotion` is used). Re-run after a failed download to retry missing tracks. Almost in F, Peace of Mind, and Ethereal Relaxation are long tracks and may take longer to download.
 
-## TouchDesigner 接入
+Source URLs may change. If a download fails, use the official source page in `tracklist.csv` and save the track using its listed filename.
 
-`playlist.json` 含 emotion、relative_path、source_page 等欄位。音檔下載成功後，可依 happy / sad / angry / bored 篩選，再把選中檔案路徑交給 Audio File In CHOP。尚未下載的路徑不可直接播放。
+## Project files
+
+- `playlist.json`: the source of truth for the 20-track selection, including `emotion`, `response_style`, `response_intent`, and `relative_path`.
+- `download_music.py`: downloads the selection or a single category.
+- `tracklist.csv`: a readable track list with source links, selection notes, and license information.
+- `CREDITS.txt`: track-by-track attribution for the installation and documentation.
+- Category folders: local MP3s and short descriptions of their intended response.
+
+Commit the script, manifest, track list, credits, README, and category descriptions together so teammates can reproduce the same selection. To remove a track permanently, update the manifest, track list, and credits; deleting only its MP3 will cause the downloader to restore it next time.
+
+## TouchDesigner integration
+
+Keep using the input labels `happy`, `sad`, `angry`, and `bored` to select tracks. Resolve each track's `relative_path` against this folder, then provide that path to the audio playback system.
+
+The category folders have been renamed to English. Update any manually configured TouchDesigner file paths that still point to the previous folder names. The MP3 filenames are unchanged.
+
+## Attribution
+
+Music by **Kevin MacLeod (incompetech.com)**. Source and CC BY 4.0 attribution information are recorded in the manifest, track list, and `CREDITS.txt`. Include appropriate credits and the license link in the installation documentation and any published video. Disclose later edits such as trimming, looping, fades, or volume processing. This update renames folders and revises metadata; it does not edit the recordings.

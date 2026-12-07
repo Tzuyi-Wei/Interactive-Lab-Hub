@@ -30,12 +30,6 @@ Licensed under Creative Commons: By Attribution 4.0
 https://creativecommons.org/licenses/by/4.0/
 Changes: none in this package. If edited, faded, cropped, looped or normalized later, disclose those changes.
 
-"Clean Soul" — Kevin MacLeod (incompetech.com)
-Source: https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1300033
-Licensed under Creative Commons: By Attribution 4.0
-https://creativecommons.org/licenses/by/4.0/
-Changes: none in this package. If edited, faded, cropped, looped or normalized later, disclose those changes.
-
 "Dreamer" — Kevin MacLeod (incompetech.com)
 Source: https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1600043
 Licensed under Creative Commons: By Attribution 4.0
@@ -44,12 +38,6 @@ Changes: none in this package. If edited, faded, cropped, looped or normalized l
 
 "Heartwarming" — Kevin MacLeod (incompetech.com)
 Source: https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100207
-Licensed under Creative Commons: By Attribution 4.0
-https://creativecommons.org/licenses/by/4.0/
-Changes: none in this package. If edited, faded, cropped, looped or normalized later, disclose those changes.
-
-"Relaxing Piano Music" — Kevin MacLeod (incompetech.com)
-Source: https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1500075
 Licensed under Creative Commons: By Attribution 4.0
 https://creativecommons.org/licenses/by/4.0/
 Changes: none in this package. If edited, faded, cropped, looped or normalized later, disclose those changes.
@@ -66,20 +54,8 @@ Licensed under Creative Commons: By Attribution 4.0
 https://creativecommons.org/licenses/by/4.0/
 Changes: none in this package. If edited, faded, cropped, looped or normalized later, disclose those changes.
 
-"Light Awash" — Kevin MacLeod (incompetech.com)
-Source: https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100175
-Licensed under Creative Commons: By Attribution 4.0
-https://creativecommons.org/licenses/by/4.0/
-Changes: none in this package. If edited, faded, cropped, looped or normalized later, disclose those changes.
-
 "Dream Culture" — Kevin MacLeod (incompetech.com)
 Source: https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1300046
-Licensed under Creative Commons: By Attribution 4.0
-https://creativecommons.org/licenses/by/4.0/
-Changes: none in this package. If edited, faded, cropped, looped or normalized later, disclose those changes.
-
-"Floating Cities" — Kevin MacLeod (incompetech.com)
-Source: https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1600018
 Licensed under Creative Commons: By Attribution 4.0
 https://creativecommons.org/licenses/by/4.0/
 Changes: none in this package. If edited, faded, cropped, looped or normalized later, disclose those changes.
@@ -120,3 +96,26 @@ Licensed under Creative Commons: By Attribution 4.0
 https://creativecommons.org/licenses/by/4.0/
 Changes: none in this package. If edited, faded, cropped, looped or normalized later, disclose those changes.
 
+"Eternal Hope" — Kevin MacLeod (incompetech.com)
+Source: https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100238
+Licensed under Creative Commons: By Attribution 4.0
+https://creativecommons.org/licenses/by/4.0/
+Changes: none. Disclose later trimming, looping, fades, or volume processing.
+
+"Fresh Air" — Kevin MacLeod (incompetech.com)
+Source: https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1500084
+Licensed under Creative Commons: By Attribution 4.0
+https://creativecommons.org/licenses/by/4.0/
+Changes: none. Disclose later trimming, looping, fades, or volume processing.
+
+"Peace of Mind" — Kevin MacLeod (incompetech.com)
+Source: https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1200099
+Licensed under Creative Commons: By Attribution 4.0
+https://creativecommons.org/licenses/by/4.0/
+Changes: none. Disclose later trimming, looping, fades, or volume processing.
+
+"Ethereal Relaxation" — Kevin MacLeod (incompetech.com)
+Source: https://incompetech.com/music/royalty-free/index.html?isrc=USUAN2100031
+Licensed under Creative Commons: By Attribution 4.0
+https://creativecommons.org/licenses/by/4.0/
+Changes: none. Disclose later trimming, looping, fades, or volume processing.
