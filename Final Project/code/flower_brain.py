@@ -25,10 +25,12 @@ Run (from this folder, with the Mac venv):
 Press Enter while idle to pretend someone came close (no sensor needed).
 """
 import argparse
+import collections
 import json
 import math
 import queue
 import random
+import subprocess
 import socket
 import sys
 import threading
@@ -84,11 +86,14 @@ BLOOM = {
     "angry": dict(period=6.5,  light=(0.4, 0.35)),   # plus a random flicker
     "bored": dict(period=14.0, light=(0.3, 0.2)),
 }
-MUSIC_NUDGE = 0.25   # louder music sways up to 25 % faster, quieter up to 25 % slower
+MUSIC_NUDGE = 0.12   # louder music sways up to 12 % faster, quieter up to 12 % slower (changes slowly)
 # light levels are "how bright it looks"; the Pi turns them into PWM with gamma 2.2 (and a
 # 50 % cap), so 0.3 is a faint glow and 1.0 is the brightest it gets
 
 SAMPLE_RATE = 16000
+PI_MIC = "plughw:CARD=Device"   # the USB microphone on the Pi (the webcam's own one is far too noisy)
+PI_MIC_LEVEL = 12          # its recording level, 0-16 (3 was too quiet to understand anyone)
+TEXT_STILL = 7.0           # a noisy room never sounds silent: no new words for this long = they are done
 BLOCK = 1600               # 0.1 s of audio per block
 PARTIAL_EVERY = 1.5        # update the on-screen transcript this often
 TICK = 0.05
@@ -98,20 +103,53 @@ TICK = 0.05
 class Ears:
     """Microphone + voice activity + faster-whisper."""
 
-    def __init__(self, use_mic):
+    def __init__(self, use_mic, mic="mac", pi="alison.local", gain=1.0):
         self.use_mic = use_mic
+        self.gain = gain
+        self.heard_pi = threading.Event()
         self.blocks = queue.Queue()
         self.audio = []            # blocks recorded during listen
         self.level = 0.0           # 0-1 voice level, for the light
-        self.noise = 0.003         # running estimate of the room's background
+        self.noise = 0.003         # the room's background: the quiet moments of the last 10 s
+        self.recent = collections.deque(maxlen=100)
+        self.loud = collections.deque(maxlen=5)
         self.recording = False
         self.model = None
         self.busy = threading.Lock()
+        if use_mic and mic == "pi":
+            threading.Thread(target=self._pi_mic, args=(pi,), daemon=True).start()
+            if self.heard_pi.wait(10):
+                print("microphone: the Pi's USB microphone", flush=True)
+                return
+            print("no sound from the Pi's microphone - using the Mac's instead", flush=True)
+            mic = "mac"
         if use_mic:
             import sounddevice as sd
+            self.use_pi = False
             self.stream = sd.InputStream(samplerate=SAMPLE_RATE, channels=1, blocksize=BLOCK,
                                          dtype="float32", callback=self._on_audio)
             self.stream.start()
+            print("microphone:", sd.query_devices(kind="input")["name"], flush=True)
+
+    use_pi = True
+
+    def _pi_mic(self, pi):
+        """Live sound from the Pi's USB microphone over ssh (nothing is saved); reconnects if it drops."""
+        cmd = ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=6", "-o", "ServerAliveInterval=3",
+               "-o", "HostKeyAlias=alison.local", f"pi@{pi}", f"amixer -q -c Device sset Mic {PI_MIC_LEVEL}; exec arecord -q -D {PI_MIC} -f S16_LE -r {SAMPLE_RATE} -c 1 -t raw"]
+        while self.use_pi:
+            proc = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                                    stderr=subprocess.DEVNULL)
+            while self.use_pi:
+                raw = proc.stdout.read(BLOCK * 2)
+                if len(raw) < BLOCK * 2:
+                    break
+                self.heard_pi.set()
+                sound = np.frombuffer(raw, np.int16).astype(np.float32) / 32768 * self.gain
+                self.blocks.put(np.clip(sound, -1, 1))
+            proc.kill()
+            proc.wait()
+            time.sleep(1)
 
     def load_model(self):
         from faster_whisper import WhisperModel
@@ -142,12 +180,15 @@ class Ears:
         spoke = False
         while not self.blocks.empty():
             block = self.blocks.get_nowait()
-            rms = float(np.sqrt(np.mean(block ** 2)))
-            threshold = max(0.008, self.noise * 3)
-            loud = rms > threshold
-            if not loud:
-                self.noise += 0.05 * (rms - self.noise)
-            spoke = spoke or loud
+            spectrum = np.fft.rfft(block)              # loudness without the low rumble (< 120 Hz)
+            spectrum[:13] = 0
+            rms = float(np.sqrt(np.mean(np.fft.irfft(spectrum, len(block)) ** 2)))
+            self.recent.append(rms)
+            if len(self.recent) >= 20:
+                self.noise = float(np.percentile(self.recent, 10))
+            threshold = max(0.005, self.noise * 2.5)
+            self.loud.append(rms > threshold)
+            spoke = spoke or sum(self.loud) >= 3     # 0.3 s of sound, not one click
             self.level = min(1.0, max(0.0, (rms - threshold) / (threshold * 6)))
             if self.recording:
                 self.audio.append(block)
@@ -158,6 +199,12 @@ class Ears:
             return ""
         with self.busy:
             audio = np.concatenate(self.audio)[-SAMPLE_RATE * 30:]   # last 30 s is plenty
+            # a quiet or far voice: make it as loud as Whisper expects
+            # (and cut the low rumble first: it hides a far voice)
+            spectrum = np.fft.rfft(audio)
+            spectrum[np.fft.rfftfreq(len(audio), 1 / SAMPLE_RATE) < 120] = 0
+            audio = np.fft.irfft(spectrum, len(audio)).astype(np.float32)
+            audio = np.clip(audio * min(40.0, 0.4 / (float(np.percentile(np.abs(audio), 99.5)) + 1e-6)), -1, 1)
             segments, _ = self.model.transcribe(audio, **WHISPER_OPTIONS)
             return " ".join(s.text.strip() for s in segments).strip()
 
@@ -229,7 +276,7 @@ class Brain:
         self.args = args
         self.td = SimpleUDPClient("127.0.0.1", TD_PORT)
         self.pi = None if args.no_pi else SimpleUDPClient(resolve(args.pi), PI_PORT)
-        self.ears = Ears(use_mic=not args.text)
+        self.ears = Ears(use_mic=not args.text, mic=args.mic, pi=args.pi, gain=args.mic_gain)
         self.state = None
         self.since = time.time()
         self.present = False         # from the Pi sensor
@@ -238,8 +285,10 @@ class Brain:
         self.music = {"bulb": 0.0, "open": 0.0}
         self.music_lo, self.music_hi = 0.0, 1.0   # this song's quiet..loud range (bloom)
         self.sway, self.sway_t = 0.0, 0.0         # lotus sway phase (bloom)
+        self.swell = 0.5                          # how loud the music is, slowly followed
         self.typed = None            # --text: the sentence typed during listen
         self.transcript = ""
+        self.text_t = 0.0
         self.heard_speech = False
         self.last_voice = 0.0
         self.last_partial = 0.0
@@ -265,6 +314,7 @@ class Brain:
     def set_transcript(self, text):
         if text != self.transcript:
             self.transcript = text
+            self.text_t = time.time()      # when the words last changed
             self.send_td("/transcript", text)
             if text:
                 print(f'  heard: "{text}"', flush=True)
@@ -297,6 +347,7 @@ class Brain:
             print(f"  emotion: {emotion} {intensity:.2f} ({source})", flush=True)
             self.music_lo = self.music_hi = self.music["open"]   # learn this song's range from now
             self.sway, self.sway_t = 0.0, time.time()             # petals start closed (from process)
+            self.swell = 0.5
             self.send_td("/emotion", emotion, float(intensity))
 
     def _process(self):
@@ -359,8 +410,10 @@ class Brain:
             if spoke:
                 self.heard_speech = True
                 self.last_voice = now
-            if (not self.args.text and self.heard_speech
-                    and now - self.last_partial > PARTIAL_EVERY):
+            if self.transcript and self.text_t > self.last_voice:
+                self.heard_speech = True                # a far, quiet voice: the words themselves count
+                self.last_voice = self.text_t
+            if not self.args.text and t > 1 and now - self.last_partial > PARTIAL_EVERY:
                 self.last_partial = now
                 threading.Thread(target=self._partial, daemon=True).start()
             open_ = 1.0
@@ -368,6 +421,8 @@ class Brain:
             self.send_td("/voice", float(self.ears.level))   # the screen breathes with their voice
             quiet = now - self.last_voice
             if self.heard_speech and quiet > SILENCE_END:
+                self.go("process")
+            elif not self.args.text and self.transcript and now - self.text_t > TEXT_STILL:
                 self.go("process")
             elif not self.heard_speech and t > NO_SPEECH_TIMEOUT:
                 print("  nobody spoke", flush=True)
@@ -389,14 +444,16 @@ class Brain:
             self.music_lo = min(level, self.music_lo + 0.003)
             self.music_hi = max(level, self.music_hi - 0.003)
             swell = (level - self.music_lo) / max(0.05, self.music_hi - self.music_lo)
+            self.swell += 0.02 * (swell - self.swell)     # over ~2.5 s: the beat must not jerk the petals
             b = BLOOM.get(emotion, BLOOM["bored"])
-            speed = 2 * math.pi / b["period"] * (1 + MUSIC_NUDGE * (2 * swell - 1))
+            calm = min(1.0, t / 28) if emotion == "angry" else 0.0   # the anger ebbs away: slower, no flicker
+            speed = 2 * math.pi / (b["period"] + 6 * calm) * (1 + MUSIC_NUDGE * (2 * self.swell - 1))
             self.sway += speed * min(0.2, now - self.sway_t)   # real time between steps
             self.sway_t = now
             open_ = 0.5 - 0.5 * math.cos(self.sway)     # 0 closed .. 1 open, slows at both ends
             light = (b["light"][0] + b["light"][1] * open_) * scale
             if emotion == "angry":
-                if random.random() < 0.08:
+                if random.random() < 0.08 * max(0.0, 1 - 1.6 * calm):
                     self.flicker = random.uniform(0.7, 1.0)
                 self.flicker *= 0.85
                 light = max(light, self.flicker * scale)
@@ -450,6 +507,8 @@ class Brain:
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--text", action="store_true", help="type sentences instead of using the mic")
+    p.add_argument("--mic", choices=("pi", "mac"), default="pi", help="which microphone listens")
+    p.add_argument("--mic-gain", type=float, default=1.0, help="make the Pi microphone louder")
     p.add_argument("--no-pi", action="store_true", help="do not send to the Pi")
     p.add_argument("--pi", default="alison.local", help="Pi host name or IP address")
     try:

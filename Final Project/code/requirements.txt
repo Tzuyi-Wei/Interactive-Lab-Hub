@@ -1,3 +1,7 @@
 sparkfun-pi-servo-hat
 sparkfun-qwiic-proximity
 python-osc
+smbus2
+numpy
+mediapipe
+opencv-python-headless

@@ -65,8 +65,8 @@ DOT_SIZE = 0.06      # size of one light (the ball is big now, so the lights are
 ORB_Y = 0.0          # ball in the middle of the screen
 FONT = 'Baskerville' # elegant serif for every line on screen
 # the physical flower stands in front of the bottom of the screen: keep every line in the upper part
-PROMPT_Y = 120       # the flower's line, pixels above the middle
-TRANSCRIPT_Y = -10   # what the visitor says, just under the middle (was at the very bottom)
+PROMPT_Y = 290       # the flower's greeting, pixels above the middle: near the top, above the projected flower
+TRANSCRIPT_Y = 290   # what the visitor says: in the same place (it replaces the greeting)
 TEXT_SHOW = 4.0      # seconds a line stays before it fades (fade in 0.8 s, fade out 1.2 s)
 TEXT_FADE_IN, TEXT_FADE_OUT = 0.8, 1.2
 DANCE_RADIUS = 1.4   # how far from a hand the lights react (screen is ~14.7 units wide)
@@ -105,9 +105,10 @@ STATES = {
     'idle':     (0.0, 1.2, 0.0, 0.12, 0.0, 0.0, 0.0),
     'greet':    (0.0, 1.6, 0.0, 0.2, 1.0, 0.0, 0.0),
     'listen':   (0.0, 1.6, 0.0, 0.15, 1.0, 1.0, 0.0),
-    'process':  (0.0, 0.9, 0.0, 0.05, 1.0, 0.5, 0.0),   # the ball curls up while it "feels the words"
-    'bloom':    (1.0, None, None, None, 1.0, 0.35, 1.0),   # dance with the visitor
-    'farewell': (0.25, 0.6, 0.1, 0.05, 1.0, 0.0, 0.0),  # folds today's feelings away
+    # from process on there are no words: only the flower, particles, light and music speak
+    'process':  (0.0, 0.9, 0.0, 0.05, 0.0, 0.0, 0.0),   # the ball curls up while it "feels the words"
+    'bloom':    (1.0, None, None, None, 0.0, 0.0, 1.0),   # dance with the visitor
+    'farewell': (0.25, 0.6, 0.1, 0.05, 0.0, 0.0, 0.0),  # folds today's feelings away
     'cooldown': (0.0, 0.5, 0.0, 0.05, 0.0, 0.0, 0.0),
 }
 
@@ -128,6 +129,16 @@ def place(node, x, y):
     return node
 
 
+FLORI_MUSIC = os.path.join(os.path.dirname(CODE_DIR), 'Flori_Music')   # Kevin MacLeod, CC BY 4.0
+
+
+def song_list(emotion):
+    """Every track for this emotion (Flori_Music/0x_<emotion>_.../*.mp3); one is picked at random each bloom."""
+    import glob
+    found = sorted(glob.glob(os.path.join(FLORI_MUSIC, '*_%s_*' % emotion, '*.mp3')))
+    return found or ([song_file(emotion)] if song_file(emotion) else [])
+
+
 def song_file(emotion):
     for name in (emotion + '.wav', emotion + '.mp3', emotion + '.aiff', 'placeholder_' + emotion + '.wav'):
         path = os.path.join(MUSIC_DIR, name)
@@ -136,7 +147,7 @@ def song_file(emotion):
     return ''
 
 
-missing = [e for e in EMOTIONS if e != 'none' and not song_file(e)]
+missing = [e for e in EMOTIONS if e != 'none' and not song_list(e)]
 if missing:
     print('no music for', missing, '- run make_placeholder_music.py on the Mac')
 
@@ -173,21 +184,21 @@ voice_smooth.par.lag1, voice_smooth.par.lag2 = 0.05, 0.4
 voice_smooth.inputConnectors[0].connect(voice)
 
 # --- the words on screen ------------------------------------------------------
-# Each line fades in, stays TEXT_SHOW seconds, then fades away. The ball waits until the
-# flower's line has faded ("words first, then the picture").
+# Words only at the start: the greeting fades in and STAYS until the visitor starts talking, then
+# fades out while their own words appear (live). After listening there are no words at all.
 text_times = place(base.create(constantCHOP, 'text_times'), 0, -800)   # when each line appeared
 text_times.seq.const.numBlocks = 2
 text_times.par.const0name, text_times.par.const0value = 'prompt_t', -1000
 text_times.par.const1name, text_times.par.const1value = 'transcript_t', -1000
 
 
-def envelope(chan):
-    t = "(absTime.seconds - op('%s')['%s'])" % (text_times.path, chan)
-    return ("min(1, max(0, %s / %s)) * min(1, max(0, (%s - %s) / %s))"
-            % (t, TEXT_FADE_IN, TEXT_SHOW + TEXT_FADE_OUT, t, TEXT_FADE_OUT))
-
-
-PROMPT_ENV, TRANSCRIPT_ENV = envelope('prompt_t'), envelope('transcript_t')
+TT = "op('%s')" % text_times.path
+FADE_IN = "min(1, max(0, (absTime.seconds - %s['%%s']) / %r))" % (TT, TEXT_FADE_IN)
+# the greeting: in, then out once the visitor's words have started (after it appeared)
+PROMPT_ENV = ("%s * (1 if %s['transcript_t'] < %s['prompt_t'] else "
+              "max(0, 1 - (absTime.seconds - %s['transcript_t']) / %r))"
+              % (FADE_IN % 'prompt_t', TT, TT, TT, TEXT_FADE_OUT))
+TRANSCRIPT_ENV = FADE_IN % 'transcript_t'      # stays while they talk (the state fades it after)
 
 
 def text_top(name, y, size, align_y, alpha_chan, env):
@@ -212,7 +223,7 @@ transcript_text = text_top('transcript_text', -200, 26, 'center', 'transcript_a'
 transcript_text.par.positiony = TRANSCRIPT_Y
 transcript_text.par.fontcolorr, transcript_text.par.fontcolorg, transcript_text.par.fontcolorb = 0.8, 0.8, 0.84
 # the picture (ball, music) shows once the flower's line has faded away
-SHOW_PICTURE = "(1 - %s)" % PROMPT_ENV
+SHOW_PICTURE = "1"   # (the picture no longer waits for the words: they are only at the start)
 
 def composite(name, x, y, operand, inputs):
     c = place(base.create(compositeTOP, name), x, y)
@@ -830,6 +841,12 @@ window = place(base.create(windowCOMP, 'window'), 1600, 0)
 window.par.winop = ('/project1/mapping/out' if op('/project1/mapping/out') is not None
                     else display_out.path)
 window.par.title = 'flower'
+# full screen, no border, on the projector: the first display that isn't the Mac's own screen
+window.par.justifyoffsetto = 'specifydisplay'
+window.par.display = next((m.index for m in monitors if not m.isPrimary), 0)
+window.par.size = 'fill'
+window.par.borders = False
+window.par.alwaysontop = True
 
 # --- music follows the mix ------------------------------------------------------
 song = music.op('song')
@@ -872,9 +889,14 @@ def apply_mix():
         intensity = float(op('status')['intensity', 1].val or 0)
         values[0] = 0.7 + 0.3 * intensity
         values[1], values[2], values[3] = e['size'], e['pulse'] * (0.6 + 0.4 * intensity), e['wobble']
-        show_prompt(e['words'])
-    else:
+    # words only at the start: the greeting appears in greet and stays through listen
+    # (it fades when the visitor starts talking); no words from process on
+    if state == 'greet':
         show_prompt(op('status')['prompt', 1].val)
+    elif state != 'listen':
+        show_prompt('')
+        op('transcript_text').par.text = ''
+        op('text_times').par.const1value = -1000
     m = op('mix')
     for i, v in enumerate(values):
         setattr(m.par, 'const%%dvalue' %% i, v)
@@ -893,16 +915,21 @@ def onReceiveOSC(dat, rowIndex, message, bytes, timeStamp, address, args, peer):
         apply_mix()
     elif key == 'transcript':
         setv('transcript', args[0])
-        op('transcript_text').par.text = ('"' + args[0] + '"' if args[0] else '') + chr(10) * 2
-        op('text_times').par.const1value = absTime.seconds if args[0] else -1000
+        if op('status')['state', 1].val != 'listen':
+            return                      # words only while listening
+        t = op('transcript_text')
+        if args[0] and not t.par.text.eval().strip():
+            op('text_times').par.const1value = absTime.seconds   # their first words: fade in
+        t.par.text = ('"' + args[0] + '"') if args[0] else ''
     elif key == 'emotion':
         name = str(args[0])
         setv('emotion', name)
         setv('intensity', args[1] if len(args) > 1 else 0)
         colours(name)
         if SONGS.get(name):
+            import random
             song = op('/project1/music/song')
-            song.par.file = SONGS[name]
+            song.par.file = random.choice(SONGS[name])      # a different track of this mood each time
             song.par.cuepulse.pulse()   # start the song from the beginning
         apply_mix()
     elif key == 'voice':
@@ -917,7 +944,7 @@ def onReceiveOSC(dat, rowIndex, message, bytes, timeStamp, address, args, peer):
     elif key == 'petals':
         setv('petals', round(float(args[0]), 3))
     return
-''' % (EMOTIONS, STATES, MIX, {e: song_file(e) for e in EMOTIONS if e != 'none'})
+''' % (EMOTIONS, STATES, MIX, {e: song_list(e) for e in EMOTIONS if e != 'none'})
 
 callbacks = place(base.create(textDAT, 'osc_callbacks'), 0, 200)
 callbacks.text = CALLBACKS
@@ -935,7 +962,7 @@ def report():
     print('emotion screen ready: OSC in :%d, music levels -> brain %s:%d' % (PORT_IN, BRAIN[0], BRAIN[1]))
     print('  display:', display_out.path, '%dx%d' % (display_out.width, display_out.height),
           '| ball lights:', points.numSamples)
-    print('  music:', {e: os.path.basename(song_file(e)) or 'MISSING' for e in EMOTIONS if e != 'none'})
+    print('  music:', {e: len(song_list(e)) for e in EMOTIONS if e != 'none'}, 'tracks')
     print('  now start flower_brain.py; press Open on /project1/emotion/window for a full window')
 
 

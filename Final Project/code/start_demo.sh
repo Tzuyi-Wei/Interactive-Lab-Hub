@@ -6,6 +6,10 @@
 #   Pi USB camera (pi_camera.py): someone within ~1 m -> the flower greets; hands -> particles in bloom
 #   (EYE=mac ./start_demo.sh uses the Mac camera for the hands instead, and only the Pi sensor)
 #
+#   (MIC=mac ./start_demo.sh listens with the Mac microphone instead of the Pi's USB one)
+#   (PI_HOST=10.56.1.2 ./start_demo.sh: reach the Pi by its IP address, e.g. on RedRover where
+#    alison.local is not found; the Pi's little screen or `hostname -I` shows the address)
+#
 # Before running:
 #   - TouchDesigner is open with td_setup_music.py and td_setup_emotion.py run, timeline playing
 #   - the Pi is on: Pi's own 27W plug first, wait 30 s, then the pHAT plug
@@ -17,7 +21,12 @@
 # Logs:  /tmp/flower_pi.log  /tmp/flower_eye.log (Pi camera)  /tmp/flower_hands.log (Mac camera)
 
 cd "$(dirname "$0")" || exit 1
-PI=pi@alison.local
+PI_REDROVER=10.56.130.31    # the Pi's address on RedRover (alison.local is not found there; it may change)
+if [ -z "$PI_HOST" ]; then
+    PI_HOST=alison.local
+    ping -c 1 -t 3 alison.local > /dev/null 2>&1 || PI_HOST=$PI_REDROVER
+fi
+PI="-o HostKeyAlias=alison.local pi@$PI_HOST"   # (by IP too: it must be the Pi we know)
 PY=../mac-venv/bin/python
 PI_CODE='~/flower/code'
 EYE=${EYE:-pi}
@@ -29,17 +38,21 @@ if ! curl -s -m 2 http://127.0.0.1:11434/api/tags > /dev/null; then
     sleep 3
 fi
 if ! ssh -o ConnectTimeout=6 -o BatchMode=yes $PI true 2> /dev/null; then
-    echo "cannot reach the Pi ($PI): is it on, and is the Mac on the same Wi-Fi?"
+    echo "cannot reach the Pi ($PI_HOST): is it on, and is the Mac on the same Wi-Fi?"
     exit 1
 fi
-ssh $PI "pkill -INT -f flower_osc.py; pkill -INT -f pi_camera.py" 2> /dev/null && sleep 2   # old copies
+# old copies: ask nicely (petals close, light off), then make sure they are gone - an old copy
+# started in the background may ignore Ctrl+C and would keep the port busy
+# ([f]lower_osc: the pattern must not match this ssh command itself)
+ssh $PI 'pkill -INT -f "[f]lower_osc.py"; pkill -INT -f "[p]i_camera.py"; sleep 2;
+         pkill -TERM -f "[f]lower_osc.py"; pkill -TERM -f "[p]i_camera.py"; sleep 1' 2> /dev/null
 
 # the servo must know where the petals really are, or its first move jumps (20 kg servo)
 echo
 read -r -p "Where are the petals right now?  [c] closed  [o] open  > " where
 case "$where" in
     c|C) angle=-40 ;;
-    o|O) angle=30 ;;
+    o|O) angle=20 ;;   # = "open" in the Pi's flower_calib.json
     *) echo "type c or o - stopping, nothing moved"; exit 1 ;;
 esac
 ssh $PI "cd $PI_CODE && echo '{\"angle\": $angle}' > flower_state.json && sync" || exit 1
@@ -48,13 +61,13 @@ cleanup() {
     echo
     echo "== stopping"
     [ -n "$HANDS" ] && kill -TERM "$HANDS" 2> /dev/null
-    ssh $PI "pkill -INT -f pi_camera.py" 2> /dev/null
-    ssh $PI "pkill -INT -f flower_osc.py" 2> /dev/null    # it closes the petals and turns the light off
+    ssh $PI 'pkill -INT -f "[p]i_camera.py"' 2> /dev/null
+    ssh $PI 'pkill -INT -f "[f]lower_osc.py"' 2> /dev/null    # it closes the petals and turns the light off
     sleep 2
     [ -n "$PI_JOB" ] && kill "$PI_JOB" 2> /dev/null
     [ -n "$EYE_JOB" ] && kill "$EYE_JOB" 2> /dev/null
     ssh $PI "sync" 2> /dev/null
-    echo "stopped. The Pi stays on - before unplugging it: ssh $PI 'sudo shutdown -h now'"
+    echo "stopped. The Pi stays on - before unplugging it: ssh pi@$PI_HOST 'sudo shutdown -h now'"
 }
 trap cleanup EXIT
 
@@ -81,7 +94,7 @@ if [ "$EYE" = mac ]; then
     HANDS=$!
 else
     # the Pi sends to the Mac's IPv4 address on this network (TouchDesigner and the brain listen there)
-    MAC_IP=$(ipconfig getifaddr "$(route -n get alison.local 2> /dev/null | awk '/interface:/ {print $2}')" 2> /dev/null)
+    MAC_IP=$(ipconfig getifaddr "$(route -n get "$PI_HOST" 2> /dev/null | awk '/interface:/ {print $2}')" 2> /dev/null)
     MAC_IP=${MAC_IP:-$(ipconfig getifaddr en0)}
     echo "== starting the Pi camera (sees people + hands) -> $MAC_IP"
     ssh $PI "cd $PI_CODE && exec ../.venv/bin/python -u pi_camera.py --mac $MAC_IP" > /tmp/flower_eye.log 2>&1 &
@@ -91,4 +104,4 @@ else
 fi
 
 echo "== starting the brain (microphone + speech + emotion). Ctrl+C stops everything."
-$PY -u flower_brain.py
+$PY -u flower_brain.py --pi "$PI_HOST" --mic "${MIC:-pi}" ${MIC_GAIN:+--mic-gain "$MIC_GAIN"}

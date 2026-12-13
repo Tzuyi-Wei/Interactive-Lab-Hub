@@ -10,7 +10,8 @@ Only the last part of the address counts, so /flower/open works too.
 Until a light message arrives, the lights follow the petals like flower_light.py.
 
 The servo never jumps: it moves toward the target at most SERVO_SPEED degrees
-per second, so sending 0 -> 1 in one step is safe for the linkage.
+per second, so sending 0 -> 1 in one step is safe for the linkage. It also starts and
+stops softly, and irregular messages (Wi-Fi) are smoothed into one flowing movement (Glide).
 
 Presence: if the VCNL4040 proximity sensor is connected, this also tells the
 computer that is sending us commands when someone comes close:
@@ -22,6 +23,7 @@ Run (from this folder):
     ../.venv/bin/python flower_osc.py lights   # lights only: the servo gets no signal, /open is ignored
 Ctrl+C closes the flower and turns the lights off.
 """
+import signal
 import sys
 import threading
 import time
@@ -36,6 +38,7 @@ import servo_flower as flower
 
 PORTS = (7000, 9000)   # 7000: td_setup_*.py, 9000: TouchDesigner flower_ctrl
 SERVO_SPEED = 40      # max degrees per second (full open/close = 70 deg -> ~1.8 s)
+GLIDE = 5.0           # how tightly the petals follow: lower = softer, but further behind (2 / GLIDE s)
 LIGHT_SMOOTH = 0.3    # 0-1 per tick, higher = lights react faster
 TICK = 0.02
 SAVE_EVERY = 1.0      # seconds between writes of flower_state.json
@@ -46,6 +49,9 @@ FAR_ABOVE = 2         # ... and gone when reading < background + this
 GONE_AFTER = 2.0      # seconds below FAR before reporting "gone"
 
 lock = threading.Lock()
+# one at a time on the I2C wires: the sensor thread and the servo share one bus object, and when both
+# talked at once a servo command went to the sensor's address and crashed the program
+i2c = threading.RLock()
 target = {"open": 0.0, "bulb": None, "stamen": None}   # None = follow the petals
 last_msg = {"t": 0.0}
 sender = {"ip": None}   # whoever sends us OSC gets the presence messages
@@ -53,6 +59,25 @@ sender = {"ip": None}   # whoever sends us OSC gets the presence messages
 
 def clamp01(x):
     return max(0.0, min(1.0, float(x)))
+
+
+class Glide:
+    """Turns jumpy targets into one smooth movement: first a speed limit, then a critically damped
+    spring (no overshoot), so the servo speeds up and slows down instead of going stop-and-go."""
+
+    def __init__(self, angle):
+        self.ramp = self.angle = angle
+        self.speed = 0.0
+
+    def step(self, goal, dt):
+        dt = min(dt, 0.05)                    # after a hiccup: carry on, never leap
+        most = SERVO_SPEED * dt
+        self.ramp += max(-most, min(most, goal - self.ramp))
+        n = 5                                 # small steps keep the spring exact
+        for _ in range(n):
+            self.speed += (GLIDE ** 2 * (self.ramp - self.angle) - 2 * GLIDE * self.speed) * dt / n
+            self.angle += self.speed * dt / n
+        return self.angle
 
 
 def on_message(client, address, *args):
@@ -76,29 +101,35 @@ def on_message(client, address, *args):
         last_msg["t"] = time.time()
 
 
+def read_sensor(sensor):
+    with i2c:
+        return sensor.get_proximity()
+
+
 def watch_presence():
     """Read the proximity sensor and send /presence to whoever controls us."""
     try:
         import qwiic_proximity
-        sensor = qwiic_proximity.QwiicProximity()
-        if not sensor.connected:
-            print("no proximity sensor (VCNL4040) - presence off")
-            return
-        sensor.begin()
+        with i2c:
+            sensor = qwiic_proximity.QwiicProximity()
+            if not sensor.connected:
+                print("no proximity sensor (VCNL4040) - presence off")
+                return
+            sensor.begin()
     except Exception as e:
         print(f"proximity sensor failed ({e}) - presence off")
         return
     time.sleep(0.2)
     samples = []
     for _ in range(50):          # 1 s of empty background: keep hands away at startup
-        samples.append(sensor.get_proximity())
+        samples.append(read_sensor(sensor))
         time.sleep(0.02)
     background = max(samples)
     level = sum(samples) / len(samples)
     print(f"presence sensor: background {background}, near > {background + NEAR_ABOVE}")
     present, last_near, last_sent = False, 0.0, 0.0
     while True:
-        level += 0.3 * (sensor.get_proximity() - level)
+        level += 0.3 * (read_sensor(sensor) - level)
         now = time.time()
         changed = False
         if level > background + NEAR_ABOVE:
@@ -119,6 +150,10 @@ def watch_presence():
 
 
 def main(lights_only=False):
+    # stop cleanly (close the petals, light off) on Ctrl+C *and* on kill / pkill, also when started
+    # in the background (a background process ignores Ctrl+C unless we switch it back on)
+    signal.signal(signal.SIGINT, signal.default_int_handler)
+    signal.signal(signal.SIGTERM, lambda *_: signal.default_int_handler(signal.SIGINT, None))
     calib = flower.load_calib()
     if flower.current is None:
         raise SystemExit("servo position unknown - run `servo_flower.py close` first")
@@ -137,8 +172,10 @@ def main(lights_only=False):
 
     angle = flower.current
     shown = {"bulb": 0.0, "stamen": 0.0}
-    max_step = SERVO_SPEED * TICK
+    glide = Glide(angle)
+    last_step = time.monotonic()
     last_save = last_print = 0.0
+    trouble = False
     try:
         while True:
             with lock:
@@ -147,14 +184,35 @@ def main(lights_only=False):
 
             goal = calib["closed"] + (calib["open"] - calib["closed"]) * want_open
             if not lights_only:
-                angle += max(-max_step, min(max_step, goal - angle))
-                flower.write(angle)
+                clock = time.monotonic()
+                step = glide.step(goal, clock - last_step)
+                last_step = clock
+                try:
+                    with i2c:
+                        if trouble:
+                            light.wake_chip()      # the board may have lost power: start it again
+                        flower.write(step)
+                    angle = step                   # only count moves that really reached the servo
+                    if trouble:
+                        print("\nservo board is back")
+                    trouble = False
+                except OSError as e:
+                    if not trouble:
+                        print(f"\nservo board does not answer ({e}) - trying again")
+                    trouble = True
+                    glide = Glide(angle)           # start again from where the petals really are
+                    time.sleep(0.2)
+                    continue
 
             petals = fl.openness(angle, calib)
             for name, ch in (("bulb", light.BULB_CH), ("stamen", light.STAMEN_CH)):
                 want = petals if want_light[name] is None else want_light[name]
                 shown[name] += LIGHT_SMOOTH * (want - shown[name])
-                light.set_light(ch, fl.PEAK * shown[name] ** fl.GAMMA)
+                try:
+                    with i2c:
+                        light.set_light(ch, fl.PEAK * shown[name] ** fl.GAMMA)
+                except OSError:
+                    trouble = True
 
             now = time.time()
             if not lights_only and now - last_save > SAVE_EVERY:

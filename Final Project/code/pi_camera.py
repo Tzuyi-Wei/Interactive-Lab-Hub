@@ -22,6 +22,7 @@ import os
 import socket
 import struct
 import signal
+import subprocess
 import time
 from pathlib import Path
 
@@ -41,12 +42,23 @@ MASK_SIZE = (96, 72)  # silhouette sent to TouchDesigner (it smooths it up to th
 MASK_EVERY = 2       # find the person's outline every 2nd frame
 BRAIN_PORT = 7100
 TD_PORT = 7001
-NEAR = 0.11          # face width / picture width that counts as "close" (~1 m)
-BODY_NEAR = 0.25     # or: the person's outline fills at least this much of the picture (~1 m)
+NEAR = 0.08          # face width / picture width that counts as "close" (~1.4 m)
+BODY_NEAR = 0.12     # or: the person's outline fills at least this much of the picture (less is seen in a dark room)
 COME_AFTER = 0.4     # seconds a close face must be seen before we say someone is here
 GONE_AFTER = 3.0     # seconds without a close face before we say they left
 FACE_EVERY = 3       # look for faces every 3rd frame (hands every frame)
 SEND_EVERY = 1 / 30
+# a dark room (projection!): the camera's own gain up, and the picture brightened before looking at it
+CAMERA_SETTINGS = "gain=63,backlight_compensation=1,gamma=180,power_line_frequency=2"
+WANT_BRIGHT = 110    # average brightness the detectors get (0-255)
+MOST_GAIN = 6.0
+
+
+def brighten(frame):
+    """Returns the frame, brightened if it is dark, and how bright it was."""
+    level = float(frame[::8, ::8].mean())
+    gain = min(MOST_GAIN, WANT_BRIGHT / max(level, 1.0))
+    return (cv2.convertScaleAbs(frame, alpha=gain) if gain > 1.15 else frame), level
 
 
 def stop_on_term(*_):
@@ -72,6 +84,10 @@ def main():
     cam.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
     cam.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
     cam.set(cv2.CAP_PROP_BUFFERSIZE, 1)     # always the newest picture, no lag
+    try:     # (some cameras don't have these settings)
+        subprocess.run(["v4l2-ctl", "-d", f"/dev/video{args.camera}", "-c", CAMERA_SETTINGS], timeout=5, check=False)
+    except (OSError, subprocess.TimeoutExpired):
+        pass
     ok, frame = cam.read()
     if not ok:
         raise SystemExit("no camera image - is the USB camera plugged in? (try --camera 1)")
@@ -80,14 +96,14 @@ def main():
     faces = vision.FaceDetector.create_from_options(vision.FaceDetectorOptions(
         base_options=mp.tasks.BaseOptions(model_asset_path=str(FACE_MODEL)),
         running_mode=vision.RunningMode.VIDEO,
-        min_detection_confidence=0.6))
+        min_detection_confidence=0.45))
     hands_model = vision.HandLandmarker.create_from_options(vision.HandLandmarkerOptions(
         base_options=mp.tasks.BaseOptions(model_asset_path=str(HAND_MODEL)),
         running_mode=vision.RunningMode.VIDEO,
         num_hands=MAX_HANDS,
-        min_hand_detection_confidence=0.5,
-        min_hand_presence_confidence=0.5,
-        min_tracking_confidence=0.5))
+        min_hand_detection_confidence=0.35,   # (a waving hand is blurred)
+        min_hand_presence_confidence=0.35,
+        min_tracking_confidence=0.35))
     body = vision.ImageSegmenter.create_from_options(vision.ImageSegmenterOptions(
         base_options=mp.tasks.BaseOptions(model_asset_path=str(BODY_MODEL)),
         running_mode=vision.RunningMode.VIDEO,
@@ -113,6 +129,7 @@ def main():
                 continue
             if args.mirror:
                 frame = cv2.flip(frame, 1)
+            frame, level = brighten(frame)
             now = time.time()
             stamp = int((now - start) * 1000)
             image = mp.Image(image_format=mp.ImageFormat.SRGB, data=cv2.cvtColor(frame, cv2.COLOR_BGR2RGB))
@@ -167,7 +184,7 @@ def main():
                 fps = frames / (now - last_print) if last_print else 0
                 print(f"{fps:.0f} fps  biggest face {biggest:.0%}  hands {len(hands)}  "
                       f"person {float((mask > 0.5).mean()):.0%} of the picture  "
-                      f"{'someone close' if present else 'nobody'}", flush=True)
+                      f"{'someone close' if present else 'nobody'}  brightness {level:.0f}", flush=True)
                 frames, last_print = 0, now
     except KeyboardInterrupt:
         pass
