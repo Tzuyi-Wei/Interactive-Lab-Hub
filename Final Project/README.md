@@ -139,7 +139,7 @@ The user flow in our first plan:
 
 | Nov 17 — printing the servo housing (version 2) | Nov 18 — the first petal on the mechanism | Nov 18 — the first petal moves ([video](videos/1118_first_petal_moves.mp4)) |
 | :---: | :---: | :---: |
-| <img src="imgs/process/1117_printing.jpg" width="250" alt="3D printer with the one-piece servo housing"> | <img src="imgs/process/1118_first_petal.jpg" width="250" alt="One petal on the printed core, with the Pi and the proximity sensor"> | <img src="imgs/process/first_petal_moves.gif" width="250" alt="The petal opens and closes"> |
+| <img src="imgs/process/1117_printing.jpg" width="250" alt="3D printer with the one-piece servo housing"> | <img src="imgs/process/1118_first_petal.jpg" width="250" alt="One petal on the printed core, with the Pi and the proximity sensor"> | <img src="imgs/process/first_petal_moves.webp" width="250" alt="The petal opens and closes"> |
 
 | Nov 21 — cutting the petals | Nov 24 — adding wires | Nov 25 — wiring the lights (photo: Dec 7) |
 | :---: | :---: | :---: |
@@ -151,7 +151,7 @@ The user flow in our first plan:
 
 | Nov 26 — assembling the flower | Dec 1 — before the check-off: a wire ball above the flower | Dec 1 — it reacts to your silhouette ([video](videos/1201_wire_ball_and_silhouette.mp4)) |
 | :---: | :---: | :---: |
-| <img src="imgs/process/1126_assembling.jpg" width="250" alt="Assembling the flower on the floor, with the Pi and the stem"> | <img src="imgs/process/1201_wire_ball_above_flower.jpg" width="250" alt="Projected wire ball above the flower"> | <img src="imgs/process/wire_ball_silhouette.gif" width="250" alt="A silhouette in front of the wire ball"> |
+| <img src="imgs/process/1126_assembling.jpg" width="250" alt="Assembling the flower on the floor, with the Pi and the stem"> | <img src="imgs/process/1201_wire_ball_above_flower.jpg" width="250" alt="Projected wire ball above the flower"> | <img src="imgs/process/wire_ball_silhouette.webp" width="250" alt="A silhouette in front of the wire ball"> |
 
 | Setting up TouchDesigner (photo: Dec 7) | Dec 3 — after the check-off: mapping the flower |
 | :---: | :---: |
@@ -467,18 +467,18 @@ We planned to test with 3–5 people. In the end we had two rounds, and more tha
 
 | [Bored (a full visit)](videos/test_1_bored_full_visit.mp4) | [Sad](videos/test_2_sad.mp4) |
 | :---: | :---: |
-| <img src="imgs/final/bored.gif" width="260" alt="The particles go back into the flower, then large and small pastel particles burst out"> | <img src="imgs/final/sad.gif" width="260" alt="The particles go back into the flower, then it rains"> |
+| <img src="imgs/final/bored.webp" width="380" alt="The particles go back into the flower, then large and small pastel particles burst out"> | <img src="imgs/final/sad.webp" width="380" alt="The particles go back into the flower, then it rains"> |
 | greeting → talking → taking it in → pastel colors | *"I'm sad"* → the particles are drawn back → rain |
 
 | [Happy](videos/test_3_happy.mp4) | [Angry](videos/test_4_angry.mp4) |
 | :---: | :---: |
-| <img src="imgs/final/happy.gif" width="300" alt="A visitor's glowing silhouette next to the flower pushes the particles away"> | <img src="imgs/final/angry.gif" width="260" alt="Ripples and flower change from purple to blue"> |
+| <img src="imgs/final/happy.webp" width="380" alt="A visitor's glowing silhouette next to the flower pushes the particles away"> | <img src="imgs/final/angry.webp" width="380" alt="Ripples and flower change from purple to blue"> |
 | the visitor's silhouette pushes the particles away | ripples and petals turn from purple to blue |
 
 **How the petals move.** A voltage problem in the room kept the petals from moving much that day. This is our own test of the
 angry bloom on Dec 3, an earlier version in blue ([video](videos/1203_projection_on_the_petals.mp4)):
 
-<img src="imgs/process/projection_on_petals.gif" width="260" alt="The petals open and close in blue light with ripples around them">
+<img src="imgs/process/projection_on_petals.webp" width="320" alt="The petals open and close in blue light with ripples around them">
 
 ## Iteration
 
