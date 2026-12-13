@@ -547,9 +547,10 @@ feature, pick one and make it as good as possible.
 mechanisms, which is why the housing went through so many versions. The design still had a weakness at the final show: it was
 hard to repair on the spot, because we had to take the whole flower apart.
 
-**What I would do differently: plan the mechanism in more detail first.** I would draw a full layout, including the wiring, and
-think through every assembly step before printing. I would also design it so that it can be opened, repaired and put back
-together quickly. That would have made both building and fixing it much easier.
+**What I would do differently: design the flower as a whole.** Our first sketches only considered the printed parts. They left out
+everything that had to work with them: the wiring, the servo, the screws, the stem that plugs in below, and the weight the stem
+has to balance. Next time I would design all of these together from the start, so that the flower is easier to build and can be
+opened, repaired and put back together quickly.
 
 ### Alison
 
