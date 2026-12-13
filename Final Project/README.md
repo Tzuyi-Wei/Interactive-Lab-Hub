@@ -536,7 +536,7 @@ See all four blooms in the [test videos](#user-testing).
 
 ## Reflection
 
-*Written by Monica.*
+### Monica
 
 **What I learned: focus on one thing.** The functional check-off was our turning point. Before it we wanted to do everything,
 and the result was too scattered to feel like one piece. The professor's feedback made us put the mechanical flower at the
@@ -550,6 +550,10 @@ hard to repair on the spot, because we had to take the whole flower apart.
 **What I would do differently: plan the mechanism in more detail first.** I would draw a full layout, including the wiring, and
 think through every assembly step before printing. I would also design it so that it can be opened, repaired and put back
 together quickly. That would have made both building and fixing it much easier.
+
+### Alison
+
+<!-- TODO: Alison's reflection: what I learned / the hardest part / what I would do differently -->
 
 ## Group Work Distribution
 
