@@ -198,9 +198,9 @@ The wiring took a lot of trial, and we made the cables ourselves.
   its own USB-C supply solved it.
 - **Brightness.** Full brightness was too strong, so we capped it at 50 %.
 
-| Servo pHAT on the Pi 5 | Servo in the back half, linked to the center rod |
-| :--- | :--- |
-| ![Servo pHAT on the Pi](imgs/pi_servo_phat.jpg) | ![Wiring the servo](imgs/pi_servo_wiring.jpg) |
+<img src="imgs/pi_servo_phat.jpg" width="320" alt="Servo pHAT on the Pi, with the servo cable on channel 0">
+
+*The servo cable on channel 0 of the Servo pHAT.*
 
 ### The big decisions
 
