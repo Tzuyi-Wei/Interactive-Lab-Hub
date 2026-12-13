@@ -463,7 +463,7 @@ We planned to test with 3–5 people. In the end we had two rounds, and more tha
 | What we changed | projection on the flower, no answers in words ([details](#functional-check-off)) | raised the camera during the show |
 | Next step | — | a more accurate language model, as visitors suggested |
 
-**Videos from the final show.** Click a title to play it with sound.
+**Videos from the final show.** Click a title to play it.
 
 | [Bored (a full visit)](videos/test_1_bored_full_visit.mp4) | [Sad](videos/test_2_sad.mp4) |
 | :---: | :---: |
