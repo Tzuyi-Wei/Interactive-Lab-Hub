@@ -536,7 +536,20 @@ See all four blooms in the [test videos](#user-testing).
 
 ## Reflection
 
-<!-- TODO: what we learned / wish we knew at the start -->
+*Written by Monica.*
+
+**What I learned: focus on one thing.** The functional check-off was our turning point. Before it we wanted to do everything,
+and the result was too scattered to feel like one piece. The professor's feedback made us put the mechanical flower at the
+center, and everything else fell into place around it. I will take this to other projects too: instead of adding every
+feature, pick one and make it as good as possible.
+
+**The hardest part: the hardware.** This was my first time 3D printing, and many prints failed. I was also new to designing
+mechanisms, which is why the housing went through so many versions. The design still had a weakness at the final show: it was
+hard to repair on the spot, because we had to take the whole flower apart.
+
+**What I would do differently: plan the mechanism in more detail first.** I would draw a full layout, including the wiring, and
+think through every assembly step before printing. I would also design it so that it can be opened, repaired and put back
+together quickly. That would have made both building and fixing it much easier.
 
 ## Group Work Distribution
 
