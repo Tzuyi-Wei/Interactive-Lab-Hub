@@ -453,7 +453,17 @@ particles spread out from it. The mapping ran on the real petals on Dec 3.
 
 ## User Testing
 
-We tested the complete piece on Dec 7, in the room of the final presentation. Click a title for the video with sound.
+We planned to test with 3–5 people. In the end we had two rounds, and more than ten people tried the final version.
+
+| | Round 1: check-off (Dec 2) | Round 2: final show (Dec 7) |
+| :--- | :--- | :--- |
+| Who | the professor and the TAs | more than ten visitors |
+| What worked | a flower that moves is very cool | most people liked it |
+| What did not | the projection was distracting; a flower should not talk | the camera was too low and often missed people; the emotion was not always right |
+| What we changed | projection on the flower, no answers in words ([details](#functional-check-off)) | raised the camera during the show |
+| Next step | — | a more accurate language model, as visitors suggested |
+
+**Videos from the final show.** Click a title to play it with sound.
 
 | [Bored (a full visit)](videos/test_1_bored_full_visit.mp4) | [Sad](videos/test_2_sad.mp4) |
 | :---: | :---: |
@@ -470,18 +480,16 @@ angry bloom on Dec 3, an earlier version in blue ([video](videos/1203_projection
 
 <img src="imgs/process/projection_on_petals.gif" width="260" alt="The petals open and close in blue light with ripples around them">
 
-<!-- TODO: who tried it (how many, who), what they said or did, what was unclear -->
-
 ## Iteration
 
-The biggest changes came from the [check-off](#functional-check-off), the others from our own trials on the real petals.
-<!-- TODO: add what changed because of user testing -->
+The changes came from the [two rounds of testing](#user-testing) and from our own trials on the real petals.
 
 **Interaction**
 
 | Before | Problem | Now |
 | :--- | :--- | :--- |
 | Proximity sensor | only worked within ~10 cm | camera, ~1.4 m, tuned for a dark room |
+| Camera placed too low | often missed people at the final show | raised it during the show |
 | Text in every stage, at the bottom | a flower should not talk; the flower also blocked the text | only the greeting and the visitor's words, at the top |
 | The Mac's microphone | too far from the visitor | USB microphone next to the flower, with noise filtering and automatic gain |
 
@@ -509,8 +517,11 @@ The biggest changes came from the [check-off](#functional-check-off), the others
 - **Happy:** a silhouette to look at → a silhouette that pushes the particles.
 - **Bored:** ten small copies of the visitor → bouncing balls → fewer pastel particles that flow when a hand waves.
 
-**Known issues**
+**Known issues and next steps**
 
+- The flower does not always pick the right emotion. Next we would try a larger language model and check how well the speech is
+  understood.
+- The camera has to be high enough to see people's faces.
 - After taking the servo horn off, calibrate again (`servo_flower.py jog`), or the servo can push against the links.
 - The order of plugging in the power matters (see *Power lessons*).
 
