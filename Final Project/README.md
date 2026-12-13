@@ -540,9 +540,10 @@ See all four blooms in the [test videos](#user-testing).
 
 ## Group Work Distribution
 
-| Member | Planned focus (Nov 11) | Contributions |
-| :--- | :--- | :--- |
-| Tzu-Yi (Monica) Wei | the flower itself: modeling, 3D printing, putting the device and the petals together | |
-| Alison Liu | TouchDesigner, music and light control for the wall | Music library: choosing the tracks, credits and download script (`Flori_Music/`) |
+| Member | Contributions |
+| :--- | :--- |
+| Tzu-Yi (Monica) Wei | 3D modeling and printing, wiring, programs on the Pi |
+| Alison Liu | music library |
+| Together | petals, assembling the flower |
 
-<!-- TODO: complete the Contributions column with what each of you really did -->
+<!-- TODO: who did TouchDesigner, projection mapping and emotion recognition? -->
