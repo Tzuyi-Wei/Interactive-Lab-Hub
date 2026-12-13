@@ -93,6 +93,7 @@ sound is saved.
 | 2 D4184 MOSFET modules | switch the lights (pHAT ch1 = bulb, ch2 = stamen) |
 | 2 USB copper-wire fairy lights (2 m, 20 LEDs) | one inside a ping-pong ball as the "bulb", one as the stamens |
 | M4 and M3 screws and nuts, 26-gauge wire, floral tape | joints; petals to arms |
+| 22 AWG wire (2- and 3-core), Dupont connectors and crimping tool, heat-shrink | extending the lights and the servo cable |
 | USB webcam (on the Pi) | sees people, hands and silhouettes |
 | USB microphone (on the Pi) | hears the visitor |
 | SparkFun VCNL4040 proximity sensor (Qwiic) | the first presence sensor (optional now) |
@@ -180,9 +181,22 @@ More: [the petals swaying with their lights on](videos/1203_petals_sway_with_lig
 
 *The servo (red) pushes the center rod up, and the ring on the rod tilts the petal arms (blue).*
 
-| Servo housing in two halves | Petal arm with 3 × 3 holes for the wires |
-| :--- | :--- |
-| ![Servo housing, open and closed](imgs/servo_housing_split.png) | ![Petal arm](imgs/petal_arm.png) |
+**The other printed parts**
+
+![Hub, center rod, slider ring, petal arm, links, drive link and stamen cap](imgs/printed_parts.png)
+
+### The wiring
+
+The wiring took a lot of trial, and we made the cables ourselves.
+
+- **Lights.** USB fairy lights are always on, but ours had to fade with the petals. We cut off the USB plugs, joined the wires to
+  longer red and black ones, and connected them to MOSFET modules that the Pi can dim. The cut wires have no marked + and −, so we
+  found them by trying: if a string stays dark, swap its two wires.
+- **Servo cable.** The servo's own cable was too short. We made an extension and crimped the Dupont connectors by hand. The bare
+  cable goes through the stem first and gets its connector afterwards.
+- **Power.** The lights first took their power from the Pi, which restarted as they reached full brightness. Giving the Servo pHAT
+  its own USB-C supply solved it.
+- **Brightness.** Full brightness was too strong, so we capped it at 50 %.
 
 | Servo pHAT on the Pi 5 | Servo in the back half, linked to the center rod |
 | :--- | :--- |
@@ -389,8 +403,13 @@ earlier versions are in [`hardware/older_scripts/`](hardware/older_scripts/).
 | USB-C | its own power supply (needed: without it the lights restart the Pi) |
 | Pi USB ports | webcam, microphone |
 
-The lights connect directly to OUT+ / OUT− of the modules (USB plug cut off, wires extended with 22 AWG). All wires run from the
-stamen cap through the hollow rod, the housing and the stem to the Pi; leave about 3 cm of slack, because the rod moves.
+- **Lights:** cut each string about 3 cm from its USB plug. Slide on heat-shrink, join both wires to 22 AWG stranded wire (red and
+  black) and connect them to OUT+ / OUT− of its module. If it stays dark, swap the two wires.
+- **MOSFET modules:** solder two header pins into J1 and connect them to SIG and GND of the channel. Use logic-level modules
+  (D4184): the Pi's 3.3 V signal does not fully switch an IRF520.
+- **Servo extension:** 22 AWG 3-core cable. Pull it through the stem, *then* crimp the Dupont connectors.
+- **Route:** stamen cap → hollow rod → housing → stem → Pi. Leave about 3 cm of slack, because the rod moves.
+- **Test** with `light_test.py 1` (bulb) and `light_test.py 2` (stamens) before closing the housing.
 
 **4. Set up the Pi** (Pi 5, Raspberry Pi OS, user `pi`, host name `alison`; another name has to be changed in
 `start_demo.sh`, `flower_brain.py` and the `td_setup_*.py` files)
