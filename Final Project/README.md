@@ -542,8 +542,8 @@ See all four blooms in the [test videos](#user-testing).
 
 | Member | Contributions |
 | :--- | :--- |
-| Tzu-Yi (Monica) Wei | 3D modeling and printing, wiring, programs on the Pi |
-| Alison Liu | music library |
-| Together | petals, assembling the flower |
+| Tzu-Yi (Monica) Wei | 3D modeling and printing, wiring, programs on the Pi, later versions of the TouchDesigner visuals |
+| Alison Liu | first version of the TouchDesigner visuals, music library |
+| Together | visitor flow, the four emotions and how each one responds, deciding how to improve the visuals, projection mapping, petals, assembling the flower |
 
-<!-- TODO: who did TouchDesigner, projection mapping and emotion recognition? -->
+Speech and emotion recognition use existing models (Whisper and Qwen).
