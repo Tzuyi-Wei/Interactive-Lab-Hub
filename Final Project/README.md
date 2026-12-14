@@ -119,7 +119,17 @@ alone answers. We also added a replacement for every part:
 
 ## Exploration of Ideas
 
-<!-- TODO: initial sketches / notes (no AI assistance) — scans or photos go in sketches/ -->
+### Initial sketches
+
+| How Flori should respond | The flower mechanism and opening motion |
+| :---: | :---: |
+| <img src="imgs/sketch/emotions.jpg" width="430" alt="Hand-drawn sketch of how the flower responds to happy, sad, angry and bored emotions"> | <img src="imgs/sketch/flower.png" width="430" alt="Hand-drawn flower mechanism sketch showing petals, lights, fabric and servo housing"> |
+
+| The visitor experience storyboard |
+| :---: |
+| <img src="imgs/sketch/storyboard.png" width="760" alt="Six-panel storyboard showing discovery, approach, expression, listening, response and reflection"> |
+
+These early drawings established the flower's emotional responses, mechanical form and six-step visitor flow.
 
 The user flow in our first plan:
 
