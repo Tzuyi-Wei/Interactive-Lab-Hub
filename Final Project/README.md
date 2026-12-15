@@ -564,7 +564,20 @@ opened, repaired and put back together quickly.
 
 ### Alison
 
-<!-- TODO: Alison's reflection: what I learned / the hardest part / what I would do differently -->
+**What I learned: the flower is the protagonist.** At first, I focused mainly on making the TouchDesigner visuals look cool.
+The check-off helped me realize that the projection should support the flower, not compete with it for attention. I learned
+to treat every visual and sound as part of the flower's response, so the software reinforces the physical flower as the center
+of the experience.
+
+**The hardest part: connecting technical choices to visitor experience.** It was difficult to judge what was working from
+inside the system when the real questions were whether visitors understood the flower and felt a response. Removing the
+separate wire ball, mapping the projection onto the petals and then reducing the text took several rounds of experimentation.
+We also had to adapt quickly when the camera missed visitors and the voltage problem limited the petals at the final show.
+
+**What I would do differently: test the full experience earlier and more often.** I would place the camera, projection and
+microphone around real visitor positions before final assembly, and test with people as soon as a rough version runs. I would
+also keep a simpler fallback at every stage, especially for emotion recognition and lighting, so that the flower still gives
+a clear response when one part does not work perfectly.
 
 ## Group Work Distribution
 
